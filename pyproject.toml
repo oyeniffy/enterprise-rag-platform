@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "enterprise-rag-platform"
 version = "0.1.0"
-description = "Enterprise RAG platform on Azure and Kubernetes with an evaluation and assurance pipeline"
+description = "Enterprise RAG platform with an end-to-end evaluation and assurance pipeline, on Azure and Kubernetes"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
