@@ -2,7 +2,7 @@
 
 **Question answered:** How does a source change become a query-visible version without duplicate work or partial publication?
 
-**Legend:** Sequence arrows are calls/events. The state graph is per `document_version`; `published` is the only query-visible state. Red dashed paths represent failure or deletion.
+**Legend:** Sequence arrows are calls/events. The state graph is per `document_version`; `published` is the only query-visible state. Colours follow the colour key in the diagrams README: green is the published state, red is failure, and slate is superseded or tombstoned.
 
 ## Worker sequence
 
@@ -84,8 +84,8 @@ stateDiagram-v2
 
 **Worker sequence:**
 
-[PNG export — Ingestion worker sequence](assets/04-ingestion-1.png)
+![PNG export — Ingestion worker sequence](assets/04-ingestion-1.png)
 
 **Document-version state machine:**
 
-[PNG export — Document-version state machine](assets/04-ingestion-2.png)
+![PNG export — Document-version state machine](assets/04-ingestion-2.png)

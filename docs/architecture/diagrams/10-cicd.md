@@ -2,7 +2,7 @@
 
 **Question answered:** How do changes move from a contribution to a signed, evaluated and promoted release without exposing Azure credentials to fork code?
 
-**Legend:** Solid arrows are CI data flow. Red dashed arrows are explicitly denied privilege. Promotion is blocked until evaluation and provenance artifacts exist.
+**Legend:** Solid arrows are CI data flow. The dotted arrow into the red box marks privileges that are explicitly denied. Promotion is blocked until evaluation and provenance artifacts exist.
 
 ```mermaid
 %%{init: {'fontFamily':'DM Sans, Segoe UI, Arial, sans-serif','theme':'base','themeVariables':{'fontFamily':'DM Sans, Segoe UI, Arial, sans-serif','fontSize':'14px','primaryColor':'#DBEAFE','primaryBorderColor':'#2563A8','primaryTextColor':'#0B2A4A','lineColor':'#3B6EA5','secondaryColor':'#E0E7FF','tertiaryColor':'#F4F8FD','clusterBkg':'#F4F8FD','clusterBorder':'#93B4DB','edgeLabelBackground':'#FFFFFF','textColor':'#0B2A4A','titleColor':'#0B2A4A'}}}%%
@@ -51,4 +51,4 @@ flowchart LR
 
 ## PNG preview
 
-[PNG export — CI/CD and release path](assets/10-cicd.png)
+![PNG export — CI/CD and release path](assets/10-cicd.png)

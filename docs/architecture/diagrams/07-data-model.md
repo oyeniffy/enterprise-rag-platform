@@ -122,4 +122,4 @@ erDiagram
 
 `document_acl` holds the normalized principal set for each `acl_revision` of a version and is what the per-candidate authorization recheck reads. `identity_binding` maps a validated Entra subject to a tenant, a role and, for knowledge owners, the ACL scope they may assign. `chunk.tenant_id` is denormalized and constrained to equal the document's so repository queries can scope by tenant without a join. A version's `state` includes `superseded`.
 
-**PNG export:** [Relational data model ERD](assets/07-data-model.png)
+**PNG export:** ![Relational data model ERD](assets/07-data-model.png)

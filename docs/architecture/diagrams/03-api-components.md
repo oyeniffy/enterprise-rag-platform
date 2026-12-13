@@ -57,4 +57,4 @@ flowchart LR
 
 ## PNG preview
 
-[PNG export — API and core component diagram](assets/03-api-components.png)
+![PNG export — API and core component diagram](assets/03-api-components.png)

@@ -126,8 +126,8 @@ flowchart TB
 
 **Query and evaluation path:**
 
-[PNG export - Container view, query and evaluation path](assets/02-container-view-1.png)
+![PNG export - Container view, query and evaluation path](assets/02-container-view-1.png)
 
 **Ingestion path:**
 
-[PNG export - Container view, ingestion path](assets/02-container-view-2.png)
+![PNG export - Container view, ingestion path](assets/02-container-view-2.png)
