@@ -2,7 +2,7 @@
 
 **Question answered:** Where can identity, document content or deployment authority cross a trust boundary, and which controls apply at each crossing?
 
-**Legend:** Red dashed boundaries mark trust transitions. Solid arrows are data flow; dotted arrows are identity/control flow. Document passages are untrusted even after indexing. Boundary D2 is the accepted exception to the private data plane: Service Bus Standard has no private endpoint, so the queue is reached on its public endpoint with Entra-only authentication and carries identifiers only (risk R1).
+**Legend:** Dashed boundaries mark trust transitions and are tinted by trust level: red is untrusted, amber is the public edge and the messaging endpoint, blue is the application subnet, teal is the data plane, violet is the release control plane, and slate is the model provider. Solid arrows are data flow; dotted arrows are identity/control flow. Document passages are untrusted even after indexing. Boundary D2 is the accepted exception to the private data plane: Service Bus Standard has no private endpoint, so the queue is reached on its public endpoint with Entra-only authentication and carries identifiers only (risk R1).
 
 ```mermaid
 %%{init: {'fontFamily':'DM Sans, Segoe UI, Arial, sans-serif','theme':'base','themeVariables':{'fontFamily':'DM Sans, Segoe UI, Arial, sans-serif','fontSize':'14px','primaryColor':'#DBEAFE','primaryBorderColor':'#2563A8','primaryTextColor':'#0B2A4A','lineColor':'#3B6EA5','secondaryColor':'#E0E7FF','tertiaryColor':'#F4F8FD','clusterBkg':'#F4F8FD','clusterBorder':'#93B4DB','edgeLabelBackground':'#FFFFFF','textColor':'#0B2A4A','titleColor':'#0B2A4A'}}}%%
@@ -77,4 +77,4 @@ flowchart LR
 
 ## PNG preview
 
-[PNG export — Trust boundaries and data flows](assets/09-trust-boundaries.png)
+![PNG export — Trust boundaries and data flows](assets/09-trust-boundaries.png)

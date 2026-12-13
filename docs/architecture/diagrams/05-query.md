@@ -53,4 +53,4 @@ The allocated pre-model stages total 1.05 s with query rewrite enabled. Adding a
 
 ## PNG preview
 
-[PNG export — query sequence and latency budget](assets/05-query.png)
+![PNG export — query sequence and latency budget](assets/05-query.png)

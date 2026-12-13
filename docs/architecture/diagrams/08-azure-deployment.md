@@ -75,4 +75,4 @@ flowchart TB
 
 ## PNG preview
 
-[PNG export — Azure deployment topology](assets/08-azure-deployment.png)
+![PNG export — Azure deployment topology](assets/08-azure-deployment.png)

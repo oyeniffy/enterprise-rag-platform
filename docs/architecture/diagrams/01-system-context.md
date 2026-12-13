@@ -48,4 +48,4 @@ flowchart LR
 
 ## PNG preview
 
-[PNG export — System context diagram](assets/01-system-context.png)
+![PNG export — System context diagram](assets/01-system-context.png)

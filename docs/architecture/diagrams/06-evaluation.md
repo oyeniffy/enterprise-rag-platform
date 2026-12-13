@@ -53,4 +53,4 @@ flowchart LR
 
 ## PNG preview
 
-[PNG export — Evaluation and release assurance flow](assets/06-evaluation.png)
+![PNG export — Evaluation and release assurance flow](assets/06-evaluation.png)
