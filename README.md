@@ -16,3 +16,5 @@ pytest
 ```
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+See [docs/quickstart.md](docs/quickstart.md) to run the platform locally.

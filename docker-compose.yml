@@ -1,0 +1,26 @@
+# Local profile: one container, no cloud account needed.
+# Run `make up` (it creates .env with a random development secret first).
+services:
+  api:
+    build: .
+    image: enterprise-rag-platform:local
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    environment:
+      RAG_PROFILE: local
+      RAG_ENVIRONMENT: dev
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - rag-data:/app/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  rag-data:
