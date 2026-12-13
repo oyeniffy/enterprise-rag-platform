@@ -1,0 +1,29 @@
+%%{init: {'fontFamily':'DM Sans, Segoe UI, Arial, sans-serif','theme':'base','themeVariables':{'fontFamily':'DM Sans, Segoe UI, Arial, sans-serif','fontSize':'14px','primaryColor':'#DBEAFE','primaryBorderColor':'#2563A8','primaryTextColor':'#0B2A4A','lineColor':'#3B6EA5','secondaryColor':'#E0E7FF','tertiaryColor':'#F4F8FD','clusterBkg':'#F4F8FD','clusterBorder':'#93B4DB','edgeLabelBackground':'#FFFFFF','textColor':'#0B2A4A','titleColor':'#0B2A4A','actorBkg':'#DBEAFE','actorBorder':'#1D4ED8','actorTextColor':'#0B2A4A','actorLineColor':'#93B4DB','signalColor':'#1E3A8A','signalTextColor':'#0B2A4A','labelBoxBkgColor':'#DBEAFE','labelBoxBorderColor':'#1D4ED8','labelTextColor':'#0B2A4A','loopTextColor':'#0B2A4A','noteBkgColor':'#FEF3C7','noteBorderColor':'#B45309','noteTextColor':'#451A03','activationBkgColor':'#BFDBFE','activationBorderColor':'#1D4ED8','sequenceNumberColor':'#FFFFFF'}}}%%
+sequenceDiagram
+  autonumber
+  actor Owner as Knowledge owner
+  participant API as FastAPI
+  participant Coord as Ingestion coordinator
+  participant DB as MetadataStore
+  participant Q as JobQueue
+  participant W as Ingestion worker
+  participant B as BlobStore
+  participant P as Parser and chunker
+  participant E as Embedder
+  participant I as VectorIndex
+  Owner->>API: Upload or source-change event
+  API->>B: Store immutable object by SHA-256
+  API->>DB: Create document/version and ACL snapshot
+  API->>Coord: Discover version
+  Coord->>Q: Enqueue version-scoped job (idempotency key)
+  Q-->>W: Deliver at least once
+  W->>DB: Claim stage lease
+  W->>P: Validate, parse, structure-aware chunk
+  P-->>W: Text, offsets, page ranges, chunk hashes
+  W->>E: Batch embed (throttled)
+  E-->>W: Vectors and model fingerprint
+  W->>I: Upsert staged version with tenant and principals
+  I-->>W: Indexed count and validation result
+  W->>DB: Transactionally advance active_version_id (prior version becomes superseded)
+  Note over DB,I: Query filters by tenant and principals in index, then validates active version in DB
+  W->>Q: Complete message
