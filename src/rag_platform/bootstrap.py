@@ -1,0 +1,90 @@
+"""Composition root: the only place that picks adapters for a profile."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from rag_platform.adapters.local.dev_tokens import DevTokenValidator
+from rag_platform.adapters.local.env_secrets import EnvSecretProvider
+from rag_platform.adapters.local.filesystem_blob import FilesystemBlobStore
+from rag_platform.adapters.local.hash_embedder import HashEmbedder
+from rag_platform.adapters.local.memory_index import InMemoryVectorIndex
+from rag_platform.adapters.local.memory_metadata import InMemoryMetadataStore
+from rag_platform.adapters.local.memory_queue import InMemoryJobQueue
+from rag_platform.adapters.local.mock_chat import MockChatModel
+from rag_platform.config import Settings
+from rag_platform.ports.auth import TokenValidator
+from rag_platform.ports.blob_store import BlobStore
+from rag_platform.ports.chat_model import ChatModel
+from rag_platform.ports.embedder import Embedder
+from rag_platform.ports.errors import ConfigurationError, SecretNotFoundError
+from rag_platform.ports.job_queue import JobQueue
+from rag_platform.ports.metadata_store import MetadataStore
+from rag_platform.ports.secrets import SecretProvider
+from rag_platform.ports.vector_index import VectorIndex
+
+_PROBE_TENANT = "readiness-probe"
+
+
+@dataclass(frozen=True)
+class Container:
+    settings: Settings
+    chat_model: ChatModel
+    embedder: Embedder
+    vector_index: VectorIndex
+    blob_store: BlobStore
+    metadata_store: MetadataStore
+    job_queue: JobQueue
+    secrets: SecretProvider
+    token_validator: TokenValidator
+
+
+async def build_container(settings: Settings, secrets: SecretProvider | None = None) -> Container:
+    if settings.profile != "local":
+        raise ConfigurationError("the azure profile arrives with the Azure adapters milestone")
+    provider = secrets if secrets is not None else EnvSecretProvider()
+    try:
+        token_secret = await provider.get("DEV_TOKEN_SECRET")
+    except SecretNotFoundError:
+        raise ConfigurationError(
+            "RAG_SECRET_DEV_TOKEN_SECRET is not set. 'make up' creates a .env file with one."
+        ) from None
+    embedder = HashEmbedder(settings.embedding_dimension)
+    info = embedder.info()
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    return Container(
+        settings=settings,
+        chat_model=MockChatModel(),
+        embedder=embedder,
+        vector_index=InMemoryVectorIndex(dimension=info.dimension, fingerprint=info.fingerprint),
+        blob_store=FilesystemBlobStore(settings.data_dir / "blobs"),
+        metadata_store=InMemoryMetadataStore(),
+        job_queue=InMemoryJobQueue(),
+        secrets=provider,
+        token_validator=DevTokenValidator(
+            secret=token_secret,
+            issuer=settings.auth_issuer,
+            audience=settings.auth_audience,
+            profile=settings.profile,
+        ),
+    )
+
+
+async def check_readiness(container: Container) -> dict[str, str]:
+    """Cheap checks only. Failure detail is never returned to callers."""
+    checks: dict[str, str] = {}
+    info = container.embedder.info()
+    index = container.vector_index
+    matches = info.dimension == index.dimension and info.fingerprint == index.fingerprint
+    checks["embedder_matches_index"] = "ok" if matches else "error"
+    try:
+        ref = await container.blob_store.put(_PROBE_TENANT, b"ok")
+        checks["blob_store"] = "ok" if await container.blob_store.exists(ref) else "error"
+    except Exception:
+        checks["blob_store"] = "error"
+    try:
+        await container.job_queue.dead_letters()
+        checks["job_queue"] = "ok"
+    except Exception:
+        checks["job_queue"] = "error"
+    return checks

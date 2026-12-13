@@ -17,6 +17,7 @@ SDKS_AND_FRAMEWORKS = (
     "starlette",
     "uvicorn",
     "httpx",
+    "httpx2",
     "jwt",
     "azure",
     "boto3",
@@ -40,6 +41,19 @@ RULES: dict[str, tuple[str, ...]] = {
         *SDKS_AND_FRAMEWORKS,
     ),
     "adapters": ("rag_platform.api", "rag_platform.bootstrap"),
+    # The API talks to ports through the container; only bootstrap may pick adapters.
+    "api": (
+        "rag_platform.adapters",
+        "azure",
+        "boto3",
+        "psycopg",
+        "sqlalchemy",
+    ),
+}
+
+# single modules at the package root
+ROOT_MODULE_RULES: dict[str, tuple[str, ...]] = {
+    "config.py": ("rag_platform.adapters", "rag_platform.api", "rag_platform.bootstrap"),
 }
 
 
@@ -67,6 +81,23 @@ def test_package_respects_its_boundaries(package: str) -> None:
     files = sorted((SRC / package).rglob("*.py"))
     assert files, f"no source files found for {package}: the check would pass vacuously"
     assert violations(files, RULES[package]) == []
+
+
+@pytest.mark.parametrize("module", sorted(ROOT_MODULE_RULES))
+def test_root_module_respects_its_boundaries(module: str) -> None:
+    path = SRC / module
+    assert path.is_file()
+    assert violations([path], ROOT_MODULE_RULES[module]) == []
+
+
+def test_only_bootstrap_wires_adapters_into_the_service() -> None:
+    importers = {
+        path.relative_to(SRC).as_posix()
+        for path in SRC.rglob("*.py")
+        if "adapters" not in path.relative_to(SRC).parts
+        and any(m.startswith("rag_platform.adapters") for m in imported_modules(path))
+    }
+    assert importers == {"bootstrap.py"}
 
 
 def test_the_checker_detects_a_violation(tmp_path: Path) -> None:
