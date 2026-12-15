@@ -72,6 +72,7 @@ class DocumentVersion(BaseModel):
     source_sha256: str = Field(pattern=SHA256_PATTERN)
     acl_revision: str = Field(min_length=1, max_length=64)
     state: VersionState = VersionState.DISCOVERED
+    failure_reason: str | None = Field(default=None, max_length=200)
 
 
 def make_chunk_id(document_id: str, version_id: str, ordinal: int) -> str:

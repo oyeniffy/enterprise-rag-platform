@@ -27,11 +27,21 @@ class MetadataStore(Protocol):
 
     async def get_acl(self, tenant_id: str, version_id: str) -> frozenset[str]: ...
 
+    async def list_versions(self, tenant_id: str, document_id: str) -> list[DocumentVersion]:
+        """Every version of a document, oldest first. Raises NotFoundError for unknown ids."""
+        ...
+
     async def transition_version(
-        self, tenant_id: str, version_id: str, new_state: VersionState
+        self,
+        tenant_id: str,
+        version_id: str,
+        new_state: VersionState,
+        *,
+        failure_reason: str | None = None,
     ) -> DocumentVersion:
         """Enforces the state machine; raises ConflictError for illegal moves.
-        Publishing goes through `publish_version`."""
+        Publishing goes through `publish_version`. `failure_reason` (an error class, never
+        content) is recorded when moving to `failed` and cleared when a replay starts."""
         ...
 
     async def publish_version(self, tenant_id: str, document_id: str, version_id: str) -> None:

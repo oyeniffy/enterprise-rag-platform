@@ -19,3 +19,7 @@ class Settings(BaseSettings):
     embedding_dimension: int = Field(default=256, ge=8, le=4096)
     auth_issuer: str = "rag-platform-dev"
     auth_audience: str = "rag-platform-api"
+    run_worker: bool = True
+    worker_poll_interval_s: float = Field(default=0.2, gt=0)
+    ingest_max_document_bytes: int = Field(default=10_000_000, ge=1, le=100_000_000)
+    max_request_bytes: int = Field(default=20_000_000, ge=1024)

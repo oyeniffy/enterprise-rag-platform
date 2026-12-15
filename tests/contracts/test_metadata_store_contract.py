@@ -195,3 +195,29 @@ async def test_tombstoning_an_unknown_document_is_not_found(
 ) -> None:
     with pytest.raises(NotFoundError):
         await make_metadata_store().tombstone_document(TENANT_A, "nope")
+
+
+async def test_versions_are_listed_for_their_document_only(make_metadata_store: MakeStore) -> None:
+    store = await _with_document(make_metadata_store())
+    await store.upsert_document(make_document(document_id="doc-2"))
+    await store.put_version(make_version("v1"), STAFF)
+    await store.put_version(make_version("v2", sha=SHA_B), STAFF)
+    await store.put_version(make_version("v3", document_id="doc-2"), STAFF)
+    listed = await store.list_versions(TENANT_A, "doc-1")
+    assert [version.version_id for version in listed] == ["v1", "v2"]
+    with pytest.raises(NotFoundError):
+        await store.list_versions(TENANT_B, "doc-1")
+
+
+async def test_failure_reason_is_recorded_and_cleared_on_replay(
+    make_metadata_store: MakeStore,
+) -> None:
+    store = await _with_document(make_metadata_store())
+    await store.put_version(make_version(), STAFF)
+    failed = await store.transition_version(
+        TENANT_A, "v1", VersionState.FAILED, failure_reason="ParseError"
+    )
+    assert failed.state is VersionState.FAILED
+    assert failed.failure_reason == "ParseError"
+    replayed = await store.transition_version(TENANT_A, "v1", VersionState.DISCOVERED)
+    assert replayed.failure_reason is None

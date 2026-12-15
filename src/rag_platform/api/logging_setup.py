@@ -13,7 +13,18 @@ request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 
 _BEARER = re.compile(r"(?i)bearer\s+[A-Za-z0-9._~+/=-]+")
 _JWT = re.compile(r"eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
-_EXTRA_FIELDS = ("event", "method", "path", "status", "duration_ms")
+_EXTRA_FIELDS = (
+    "event",
+    "method",
+    "path",
+    "status",
+    "duration_ms",
+    "job_id",
+    "job_kind",
+    "version_id",
+    "attempt",
+    "error_class",
+)
 _HANDLER_MARK = "_rag_platform_handler"
 
 

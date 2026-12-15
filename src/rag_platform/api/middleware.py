@@ -5,11 +5,13 @@ Pure ASGI (not BaseHTTPMiddleware) so streaming responses are never buffered.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import time
 import uuid
 
+from fastapi import HTTPException
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -59,3 +61,56 @@ class RequestContextMiddleware:
                 },
             )
             request_id_var.reset(token)
+
+
+class BodyLimitMiddleware:
+    """Reject oversized request bodies early (unbounded consumption is a listed threat).
+
+    A declared Content-Length over the limit is refused before reading anything. Bodies with
+    no declared length are counted as they stream in; the framework re-raises an
+    HTTPException untouched, so the error handler turns it into the standard 413 envelope.
+    """
+
+    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        declared = Headers(scope=scope).get("content-length", "")
+        if declared.isdigit() and int(declared) > self.max_bytes:
+            await self._reject(scope, send)
+            return
+        received = 0
+
+        async def counting_receive() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    raise HTTPException(status_code=413, detail="payload too large")
+            return message
+
+        await self.app(scope, counting_receive, send)
+
+    @staticmethod
+    async def _reject(scope: Scope, send: Send) -> None:
+        request_id = (scope.get("state") or {}).get("request_id", "-")
+        body = json.dumps(
+            {
+                "error": {
+                    "code": "payload_too_large",
+                    "message": "The request body is too large",
+                    "request_id": request_id,
+                }
+            }
+        ).encode()
+        headers = [
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(body)).encode()),
+        ]
+        await send({"type": "http.response.start", "status": 413, "headers": headers})
+        await send({"type": "http.response.body", "body": body})

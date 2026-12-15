@@ -40,6 +40,12 @@ RULES: dict[str, tuple[str, ...]] = {
         "rag_platform.bootstrap",
         *SDKS_AND_FRAMEWORKS,
     ),
+    "services": (
+        "rag_platform.adapters",
+        "rag_platform.api",
+        "rag_platform.bootstrap",
+        *SDKS_AND_FRAMEWORKS,
+    ),
     "adapters": ("rag_platform.api", "rag_platform.bootstrap"),
     # The API talks to ports through the container; only bootstrap may pick adapters.
     "api": (

@@ -29,6 +29,10 @@ class VectorIndex(Protocol):
         Results are ordered by descending score and limited to `top_k`."""
         ...
 
+    async def count_version(self, tenant_id: str, version_id: str) -> int:
+        """How many chunks of the version are currently indexed (used to verify ingestion)."""
+        ...
+
     async def delete_version(self, tenant_id: str, version_id: str) -> int:
         """Remove every chunk of a version. Idempotent; returns how many were removed."""
         ...

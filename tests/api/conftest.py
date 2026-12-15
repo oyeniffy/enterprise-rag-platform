@@ -22,7 +22,13 @@ SECRET = "t" * 48
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "data", environment="dev", log_level="WARNING")
+    return Settings(
+        data_dir=tmp_path / "data",
+        environment="dev",
+        log_level="WARNING",
+        worker_poll_interval_s=0.01,
+        max_request_bytes=4096,
+    )
 
 
 @pytest.fixture
