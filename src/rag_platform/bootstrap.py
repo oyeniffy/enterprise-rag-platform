@@ -12,6 +12,7 @@ from rag_platform.adapters.local.memory_index import InMemoryVectorIndex
 from rag_platform.adapters.local.memory_metadata import InMemoryMetadataStore
 from rag_platform.adapters.local.memory_queue import InMemoryJobQueue
 from rag_platform.adapters.local.mock_chat import MockChatModel
+from rag_platform.adapters.local.text_parser import TextParser
 from rag_platform.config import Settings
 from rag_platform.ports.auth import TokenValidator
 from rag_platform.ports.blob_store import BlobStore
@@ -22,8 +23,14 @@ from rag_platform.ports.job_queue import JobQueue
 from rag_platform.ports.metadata_store import MetadataStore
 from rag_platform.ports.secrets import SecretProvider
 from rag_platform.ports.vector_index import VectorIndex
+from rag_platform.services.ingestion.chunker import ChunkerConfig
+from rag_platform.services.ingestion.service import IngestionService
+from rag_platform.services.ingestion.validation import IngestionLimits
+from rag_platform.services.ingestion.worker import IngestionWorker
+from rag_platform.services.retrieval import RetrievalService
 
 _PROBE_TENANT = "readiness-probe"
+_MAX_ATTEMPTS = 8  # design: dead-letter after 8 attempts
 
 
 @dataclass(frozen=True)
@@ -37,6 +44,9 @@ class Container:
     job_queue: JobQueue
     secrets: SecretProvider
     token_validator: TokenValidator
+    ingestion: IngestionService
+    retrieval: RetrievalService
+    worker: IngestionWorker
 
 
 async def build_container(settings: Settings, secrets: SecretProvider | None = None) -> Container:
@@ -52,20 +62,46 @@ async def build_container(settings: Settings, secrets: SecretProvider | None = N
     embedder = HashEmbedder(settings.embedding_dimension)
     info = embedder.info()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
+    vector_index = InMemoryVectorIndex(dimension=info.dimension, fingerprint=info.fingerprint)
+    blob_store = FilesystemBlobStore(settings.data_dir / "blobs")
+    metadata_store = InMemoryMetadataStore()
+    job_queue = InMemoryJobQueue(max_attempts=_MAX_ATTEMPTS)
+    parsers = [TextParser()]
+    chunker = ChunkerConfig()
     return Container(
         settings=settings,
         chat_model=MockChatModel(),
         embedder=embedder,
-        vector_index=InMemoryVectorIndex(dimension=info.dimension, fingerprint=info.fingerprint),
-        blob_store=FilesystemBlobStore(settings.data_dir / "blobs"),
-        metadata_store=InMemoryMetadataStore(),
-        job_queue=InMemoryJobQueue(),
+        vector_index=vector_index,
+        blob_store=blob_store,
+        metadata_store=metadata_store,
+        job_queue=job_queue,
         secrets=provider,
         token_validator=DevTokenValidator(
             secret=token_secret,
             issuer=settings.auth_issuer,
             audience=settings.auth_audience,
             profile=settings.profile,
+        ),
+        ingestion=IngestionService(
+            blobs=blob_store,
+            metadata=metadata_store,
+            queue=job_queue,
+            parsers=parsers,
+            embedder=embedder,
+            chunker=chunker,
+            limits=IngestionLimits(max_document_bytes=settings.ingest_max_document_bytes),
+        ),
+        retrieval=RetrievalService(embedder=embedder, index=vector_index, metadata=metadata_store),
+        worker=IngestionWorker(
+            queue=job_queue,
+            blobs=blob_store,
+            metadata=metadata_store,
+            index=vector_index,
+            embedder=embedder,
+            parsers=parsers,
+            chunker=chunker,
+            max_attempts=_MAX_ATTEMPTS,
         ),
     )
 

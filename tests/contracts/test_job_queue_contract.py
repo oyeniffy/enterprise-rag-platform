@@ -100,3 +100,19 @@ async def test_repeated_lease_expiry_dead_letters_the_job(
         clock.advance(11)
     assert await queue.lease(10) is None
     assert len(await queue.dead_letters()) == 1
+
+
+async def test_nack_with_a_delay_hides_the_job_until_it_passes(
+    make_queue: MakeQueue, clock: FakeClock
+) -> None:
+    queue = make_queue()
+    await queue.enqueue("ingest", {}, "key-1")
+    job = await queue.lease(300)
+    assert job is not None
+    await queue.nack(job.job_id, "throttled", retry_after_s=30)
+    assert await queue.lease(300) is None
+    clock.advance(29)
+    assert await queue.lease(300) is None
+    clock.advance(2)
+    again = await queue.lease(300)
+    assert again is not None and again.attempts == 2

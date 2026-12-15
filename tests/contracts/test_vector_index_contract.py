@@ -133,3 +133,19 @@ async def test_delete_does_not_cross_tenants(make_index: MakeIndex) -> None:
     await index.upsert([await indexed(make_chunk("alpha beta", tenant=TENANT_A))])
     assert await index.delete_version(TENANT_B, "v1") == 0
     assert len(await index.search(await search_request("alpha beta"))) == 1
+
+
+async def test_count_version_matches_what_was_indexed(make_index: MakeIndex) -> None:
+    index = make_index()
+    await index.upsert(
+        [
+            await indexed(make_chunk("alpha", version="v1", ordinal=0)),
+            await indexed(make_chunk("beta", version="v1", ordinal=1)),
+            await indexed(make_chunk("gamma", version="v2", ordinal=0)),
+        ]
+    )
+    assert await index.count_version(TENANT_A, "v1") == 2
+    assert await index.count_version(TENANT_A, "v2") == 1
+    assert await index.count_version(TENANT_B, "v1") == 0
+    await index.delete_version(TENANT_A, "v1")
+    assert await index.count_version(TENANT_A, "v1") == 0

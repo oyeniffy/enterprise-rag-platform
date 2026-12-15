@@ -69,8 +69,21 @@ class InMemoryMetadataStore:
         except KeyError:
             raise NotFoundError("version not found") from None
 
+    async def list_versions(self, tenant_id: str, document_id: str) -> list[DocumentVersion]:
+        await self.get_document(tenant_id, document_id)
+        return [
+            version
+            for key, version in self._versions.items()
+            if key[0] == tenant_id and version.document_id == document_id
+        ]
+
     async def transition_version(
-        self, tenant_id: str, version_id: str, new_state: VersionState
+        self,
+        tenant_id: str,
+        version_id: str,
+        new_state: VersionState,
+        *,
+        failure_reason: str | None = None,
     ) -> DocumentVersion:
         async with self._lock:
             version = await self.get_version(tenant_id, version_id)
@@ -82,7 +95,8 @@ class InMemoryMetadataStore:
                 raise ConflictError("superseded is set by publish_version")
             if not version.state.can_transition_to(new_state):
                 raise ConflictError(f"illegal transition {version.state} -> {new_state}")
-            updated = version.model_copy(update={"state": new_state})
+            reason = failure_reason or "unknown" if new_state is VersionState.FAILED else None
+            updated = version.model_copy(update={"state": new_state, "failure_reason": reason})
             self._versions[(tenant_id, version_id)] = updated
             if new_state is VersionState.TOMBSTONED:
                 self._clear_active_pointer(tenant_id, version)

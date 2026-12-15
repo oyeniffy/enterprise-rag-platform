@@ -18,7 +18,12 @@ from rag_platform.ports.errors import (
     InvalidRequestError,
     ModelTimeoutError,
     NotFoundError,
+    ParseError,
+    PayloadTooLargeError,
+    PermanentError,
     PortError,
+    TransientError,
+    UnsupportedMediaError,
 )
 
 logger = logging.getLogger("rag_platform.errors")
@@ -29,8 +34,13 @@ _PORT_ERRORS: list[tuple[type[PortError], int, str, str]] = [
     (NotFoundError, 404, "not_found", "Not found"),
     (ConflictError, 409, "conflict", "Conflict with current state"),
     (InvalidRequestError, 422, "invalid_request", "Invalid request"),
+    (UnsupportedMediaError, 415, "unsupported_media_type", "Unsupported media type"),
+    (PayloadTooLargeError, 413, "payload_too_large", "The content is too large"),
+    (ParseError, 422, "unprocessable_document", "The document could not be read"),
     (EmbeddingMismatchError, 422, "invalid_request", "Invalid request"),
     (ModelTimeoutError, 504, "upstream_timeout", "The model timed out"),
+    (TransientError, 503, "temporarily_unavailable", "Temporarily unavailable, retry later"),
+    (PermanentError, 422, "invalid_request", "Invalid request"),
     (ConfigurationError, 500, "internal_error", "Internal server error"),
 ]
 
@@ -87,6 +97,8 @@ def install_error_handlers(app: FastAPI) -> None:
     async def http_error(request: Request, exc: Exception) -> JSONResponse:
         if not isinstance(exc, StarletteHTTPException):
             return await unhandled(request, exc)
+        if exc.status_code == 413:
+            return _envelope(request, 413, "payload_too_large", "The request body is too large")
         return _envelope(request, exc.status_code, f"http_{exc.status_code}", "Request failed")
 
     app.add_exception_handler(PortError, port_error)

@@ -32,11 +32,35 @@ class IntegrityError(PortError):
     """Stored data does not match its content hash."""
 
 
-class EmbeddingMismatchError(PortError):
+class TransientError(PortError):
+    """Retrying later may succeed (throttling, timeouts, brief outages)."""
+
+    def __init__(self, message: str = "", *, retry_after_s: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after_s = retry_after_s
+
+
+class PermanentError(PortError):
+    """Retrying cannot help; the work item is bad, not the system."""
+
+
+class ParseError(PermanentError):
+    """The document could not be parsed."""
+
+
+class UnsupportedMediaError(PermanentError):
+    """The content type is not supported or the bytes do not match it."""
+
+
+class PayloadTooLargeError(PermanentError):
+    """The content exceeds a configured size limit."""
+
+
+class EmbeddingMismatchError(PermanentError):
     """Vector dimension or embedding fingerprint does not match the index."""
 
 
-class ModelTimeoutError(PortError):
+class ModelTimeoutError(TransientError):
     """The model call exceeded its timeout."""
 
 

@@ -75,6 +75,13 @@ class InMemoryVectorIndex:
             for score, item in scored[: request.top_k]
         ]
 
+    async def count_version(self, tenant_id: str, version_id: str) -> int:
+        return sum(
+            1
+            for key, item in self._items.items()
+            if key[0] == tenant_id and item.chunk.version_id == version_id
+        )
+
     async def delete_version(self, tenant_id: str, version_id: str) -> int:
         doomed = [
             key

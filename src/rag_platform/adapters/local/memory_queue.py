@@ -70,12 +70,12 @@ class InMemoryJobQueue:
             if entry is not None and entry.state == "ready":
                 entry.state = "done"
 
-    async def nack(self, job_id: str, reason: str) -> None:
+    async def nack(self, job_id: str, reason: str, retry_after_s: float = 0.0) -> None:
         async with self._lock:
             entry = self._entries.get(job_id)
             if entry is None or entry.state != "ready":
                 return
-            entry.visible_at = self._clock()
+            entry.visible_at = self._clock() + max(0.0, retry_after_s)
             if entry.job.attempts >= self._max_attempts:
                 entry.state = "dead"
 

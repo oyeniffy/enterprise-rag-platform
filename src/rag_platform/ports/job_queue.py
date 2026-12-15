@@ -31,8 +31,9 @@ class JobQueue(Protocol):
         """Mark done. Acknowledging an unknown or finished job is a no-op."""
         ...
 
-    async def nack(self, job_id: str, reason: str) -> None:
-        """Make the job ready again immediately; dead-letter it after too many attempts."""
+    async def nack(self, job_id: str, reason: str, retry_after_s: float = 0.0) -> None:
+        """Make the job ready again after `retry_after_s`; dead-letter it after too many
+        attempts."""
         ...
 
     async def dead_letters(self) -> list[Job]: ...

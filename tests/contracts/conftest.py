@@ -23,12 +23,14 @@ from rag_platform.adapters.local.memory_index import InMemoryVectorIndex
 from rag_platform.adapters.local.memory_metadata import InMemoryMetadataStore
 from rag_platform.adapters.local.memory_queue import InMemoryJobQueue
 from rag_platform.adapters.local.mock_chat import MockChatModel
+from rag_platform.adapters.local.text_parser import TextParser
 from rag_platform.ports.auth import TokenValidator
 from rag_platform.ports.blob_store import BlobStore
 from rag_platform.ports.chat_model import ChatModel
 from rag_platform.ports.embedder import Embedder
 from rag_platform.ports.job_queue import JobQueue
 from rag_platform.ports.metadata_store import MetadataStore
+from rag_platform.ports.parser import DocumentParser
 from rag_platform.ports.secrets import SecretProvider
 from rag_platform.ports.vector_index import VectorIndex
 
@@ -68,6 +70,11 @@ def make_index(request: pytest.FixtureRequest) -> Callable[..., VectorIndex]:
     return lambda dimension=64, fingerprint="fp-1": InMemoryVectorIndex(
         dimension=dimension, fingerprint=fingerprint
     )
+
+
+@pytest.fixture(params=["local-text"])
+def make_parser(request: pytest.FixtureRequest) -> Callable[[], DocumentParser]:
+    return TextParser
 
 
 @pytest.fixture(params=["filesystem"])
