@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install lint typecheck test check env up down logs token
+.PHONY: help install lint typecheck test check env up down logs token demo evidence
 PYTHON ?= python
 
 help: ## Show this help
@@ -36,3 +36,9 @@ logs: ## Follow the API logs
 
 token: env ## Print a development bearer token
 	@$(PYTHON) scripts/dev_token.py
+
+demo: ## Run the end-to-end demo against a running API (make up first)
+	@bash scripts/demo.sh
+
+evidence: ## Run the demo and save a transcript to docs/evidence/
+	@bash scripts/demo.sh --save
