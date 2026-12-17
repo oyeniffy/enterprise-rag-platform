@@ -1,0 +1,52 @@
+name: Container
+
+# Builds the image, starts it, and runs the end-to-end demo against it. The badge for this
+# workflow means "the shipped container really works", not just "the unit tests pass".
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the package (needed to mint development tokens)
+        run: pip install -e .
+      - name: Create a throwaway secret
+        run: |
+          SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          echo "::add-mask::$SECRET"
+          echo "RAG_SECRET_DEV_TOKEN_SECRET=$SECRET" >> "$GITHUB_ENV"
+          echo "RAG_SECRET_DEV_TOKEN_SECRET=$SECRET" > .env
+      - name: Build and start the container
+        run: docker compose up --build -d --wait
+      - name: Run the end-to-end demo
+        run: bash scripts/demo.sh --save
+      - name: Show the container logs if anything failed
+        if: failure()
+        run: docker compose logs api
+      - name: Keep the transcript
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-transcript
+          path: docs/evidence/demo-*.txt
+          if-no-files-found: ignore
+      - name: Stop the container
+        if: always()
+        run: docker compose down
